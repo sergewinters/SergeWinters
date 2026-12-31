@@ -18,7 +18,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 <<'PY'
-          import json, os, re, urllib.request
+          import json, os, re, urllib.parse, urllib.request
           from datetime import datetime, timezone
 
           owner = "sergewinters"
@@ -27,20 +27,67 @@ jobs:
               "Accept": "application/vnd.github+json",
               "User-Agent": "update-profile-stats",
           }
+
+          def get_json(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as resp:
+                  return json.load(resp)
+
           repos, page = [], 1
           while True:
-              url = f"https://api.github.com/users/{owner}/repos?type=owner&per_page=100&page={page}"
-              with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as resp:
-                  batch = json.load(resp)
+              batch = get_json(f"https://api.github.com/users/{owner}/repos?type=owner&per_page=100&page={page}")
               if not batch:
                   break
               repos.extend(r for r in batch if not r["private"])
               page += 1
 
-          years = datetime.now(timezone.utc).year - 2011
+          current_year = datetime.now(timezone.utc).year
+          years = current_year - 2011
           stars = sum(r["stargazers_count"] for r in repos)
           forks = sum(r["forks_count"] for r in repos)
           public_repos = len(repos)
+
+          def commits_via_graphql():
+              lifetime = this_year = restricted_total = 0
+              for year in range(2011, current_year + 1):
+                  query = (
+                      'query { user(login: "sergewinters") { '
+                      f'contributionsCollection(from: "{year}-01-01T00:00:00Z", to: "{year}-12-31T23:59:59Z") '
+                      '{ totalCommitContributions restrictedContributionsCount } } }'
+                  )
+                  req = urllib.request.Request(
+                      "https://api.github.com/graphql",
+                      data=json.dumps({"query": query}).encode(),
+                      headers={**headers, "Content-Type": "application/json"},
+                  )
+                  with urllib.request.urlopen(req) as resp:
+                      data = json.load(resp)
+                  if data.get("errors"):
+                      raise RuntimeError(str(data["errors"]))
+                  collection = data["data"]["user"]["contributionsCollection"]
+                  if collection.get("restrictedContributionsCount") is None:
+                      raise RuntimeError("restrictedContributionsCount not returned")
+                  count = collection["totalCommitContributions"] + collection["restrictedContributionsCount"]
+                  restricted_total += collection["restrictedContributionsCount"]
+                  lifetime += count
+                  if year == current_year:
+                      this_year = count
+              return lifetime, this_year, restricted_total
+
+          def commits_via_rest():
+              def search(q):
+                  url = "https://api.github.com/search/commits?q=" + urllib.parse.quote(q)
+                  return get_json(url)["total_count"]
+              lifetime = search(f"author:{owner}")
+              this_year = search(f"author:{owner} author-date:{current_year}-01-01..{current_year}-12-31")
+              return lifetime, this_year
+
+          try:
+              lifetime_commits, this_year_commits, restricted_total = commits_via_graphql()
+              print(f"COMMIT_METHOD=graphql restricted_total={restricted_total} lifetime={lifetime_commits} this_year={this_year_commits}")
+          except Exception as exc:
+              print(f"GraphQL failed ({exc}); falling back to REST search/commits")
+              lifetime_commits, this_year_commits = commits_via_rest()
+              print(f"COMMIT_METHOD=rest-search lifetime={lifetime_commits} this_year={this_year_commits}")
 
           block = f'''<!-- STATS:START -->
           <p align="center">
@@ -48,6 +95,8 @@ jobs:
             <img src="https://img.shields.io/badge/Total_stars-{stars}-F59E0B?style=for-the-badge" alt="{stars} total stars" />
             <img src="https://img.shields.io/badge/Total_forks-{forks}-0F172A?style=for-the-badge" alt="{forks} total forks" />
             <img src="https://img.shields.io/badge/Public_repositories-{public_repos}-16A34A?style=for-the-badge" alt="{public_repos} public repositories" />
+            <img src="https://img.shields.io/badge/Commits_%28lifetime%29-{lifetime_commits}-7C3AED?style=for-the-badge" alt="{lifetime_commits} commits (lifetime)" />
+            <img src="https://img.shields.io/badge/Commits_%28{current_year}%29-{this_year_commits}-DB2777?style=for-the-badge" alt="{this_year_commits} commits in {current_year}" />
           </p>
           <!-- STATS:END -->'''
 

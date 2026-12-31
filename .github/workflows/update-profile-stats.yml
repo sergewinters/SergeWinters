@@ -1,0 +1,71 @@
+name: Update profile stats
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update README stats badges
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 <<'PY'
+          import json, os, re, urllib.request
+          from datetime import datetime, timezone
+
+          owner = "sergewinters"
+          headers = {
+              "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "update-profile-stats",
+          }
+          repos, page = [], 1
+          while True:
+              url = f"https://api.github.com/users/{owner}/repos?type=owner&per_page=100&page={page}"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as resp:
+                  batch = json.load(resp)
+              if not batch:
+                  break
+              repos.extend(r for r in batch if not r["private"])
+              page += 1
+
+          years = datetime.now(timezone.utc).year - 2011
+          stars = sum(r["stargazers_count"] for r in repos)
+          forks = sum(r["forks_count"] for r in repos)
+          public_repos = len(repos)
+
+          block = f'''<!-- STATS:START -->
+          <p align="center">
+            <img src="https://img.shields.io/badge/Experience-{years}%2B_years_since_2011-2563EB?style=for-the-badge" alt="{years}+ years experience since 2011" />
+            <img src="https://img.shields.io/badge/Total_stars-{stars}-F59E0B?style=for-the-badge" alt="{stars} total stars" />
+            <img src="https://img.shields.io/badge/Total_forks-{forks}-0F172A?style=for-the-badge" alt="{forks} total forks" />
+            <img src="https://img.shields.io/badge/Public_repositories-{public_repos}-16A34A?style=for-the-badge" alt="{public_repos} public repositories" />
+          </p>
+          <!-- STATS:END -->'''
+
+          with open("README.md", encoding="utf-8") as f:
+              content = f.read()
+          new = re.sub(r"<!-- STATS:START -->.*?<!-- STATS:END -->", block, content, flags=re.S)
+          if new != content:
+              with open("README.md", "w", encoding="utf-8") as f:
+                  f.write(new)
+          PY
+      - name: Commit changes if any
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update profile stats badges"
+            git push
+          fi

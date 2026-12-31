@@ -17,8 +17,8 @@
   <img src="https://img.shields.io/badge/Total_stars-371-F59E0B?style=for-the-badge" alt="371 total stars" />
   <img src="https://img.shields.io/badge/Total_forks-259-0F172A?style=for-the-badge" alt="259 total forks" />
   <img src="https://img.shields.io/badge/Public_repositories-25-16A34A?style=for-the-badge" alt="25 public repositories" />
-  <img src="https://img.shields.io/badge/Commits_%28lifetime%29-3733-7C3AED?style=for-the-badge" alt="3733 commits (lifetime)" />
-  <img src="https://img.shields.io/badge/Commits_%282026%29-3601-DB2777?style=for-the-badge" alt="3601 commits in 2026" />
+  <img src="https://img.shields.io/badge/Commits_%28lifetime%29-24702-7C3AED?style=for-the-badge" alt="24702 commits (lifetime)" />
+  <img src="https://img.shields.io/badge/Commits_%282026%29-24080-DB2777?style=for-the-badge" alt="24080 commits in 2026" />
 </p>
 <!-- STATS:END -->
 

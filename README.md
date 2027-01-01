@@ -13,12 +13,12 @@
 
 <!-- STATS:START -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Experience-15%2B_years_since_2011-2563EB?style=for-the-badge" alt="15+ years experience since 2011" />
+  <img src="https://img.shields.io/badge/Experience-16%2B_years_since_2011-2563EB?style=for-the-badge" alt="16+ years experience since 2011" />
   <img src="https://img.shields.io/badge/Total_stars-371-F59E0B?style=for-the-badge" alt="371 total stars" />
   <img src="https://img.shields.io/badge/Total_forks-259-0F172A?style=for-the-badge" alt="259 total forks" />
   <img src="https://img.shields.io/badge/Public_repositories-25-16A34A?style=for-the-badge" alt="25 public repositories" />
-  <img src="https://img.shields.io/badge/Commits_%28lifetime%29-24702-7C3AED?style=for-the-badge" alt="24702 commits (lifetime)" />
-  <img src="https://img.shields.io/badge/Commits_%282026%29-24080-DB2777?style=for-the-badge" alt="24080 commits in 2026" />
+  <img src="https://img.shields.io/badge/Commits_%28lifetime%29-24926-7C3AED?style=for-the-badge" alt="24926 commits (lifetime)" />
+  <img src="https://img.shields.io/badge/Commits_%282027%29-44-DB2777?style=for-the-badge" alt="44 commits in 2027" />
 </p>
 <!-- STATS:END -->
 
